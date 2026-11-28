@@ -1,0 +1,377 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>MonoCart — Product Search</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --surface: #fff;
+      --surface-2: #f1f3f6;
+      --text: #17191d;
+      --muted: #6d7480;
+      --line: #e5e8ed;
+      --accent: #20242b;
+      --accent-hover: #353b45;
+      --good: #16794b;
+      --bad: #b42318;
+      --radius: 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1240px, calc(100% - 36px)); margin: 0 auto; }
+    header { padding: 28px 0 20px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 21px; font-weight: 760; letter-spacing: -.7px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #20242b; color: white; }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .eyebrow { color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+    .intro { margin: 34px 0 22px; }
+    h1 { font-size: clamp(27px, 4vw, 39px); letter-spacing: -1.4px; margin: 0 0 8px; }
+    .subtitle { color: var(--muted); margin: 0; line-height: 1.5; }
+    .search-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 19px; padding: 14px; box-shadow: 0 8px 30px rgba(25, 35, 50, .045); }
+    .search-row { display: flex; gap: 10px; }
+    .search-input-wrap { flex: 1; min-width: 0; position: relative; }
+    .search-input-wrap svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #818894; width: 19px; height: 19px; pointer-events: none; }
+    #query { width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 12px; padding: 0 15px 0 44px; outline: none; background: #fff; color: var(--text); }
+    #query:focus, select:focus, .price-input:focus { border-color: #929aa6; box-shadow: 0 0 0 3px rgba(50, 60, 75, .08); }
+    .primary-btn { border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 650; padding: 0 23px; min-width: 112px; }
+    .primary-btn:hover { background: var(--accent-hover); }
+    .primary-btn:disabled { opacity: .55; cursor: wait; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 12px; }
+    .filter-label { color: var(--muted); font-size: 12px; font-weight: 650; margin-right: 1px; }
+    select, .price-input { height: 37px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--text); padding: 0 10px; outline: none; }
+    .price-input { width: 92px; }
+    .filters .form-select { width: auto; min-width: 140px; }
+    .price-range { display: flex; align-items: center; gap: 6px; }
+    .dash { color: #9aa1ab; font-size: 13px; }
+    .check-wrap { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #555d68; padding: 0 4px; }
+    .check-wrap input { accent-color: #20242b; width: 15px; height: 15px; }
+    .statusbar { min-height: 57px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 17px 2px 12px; }
+    #status { color: var(--muted); font-size: 13px; }
+    #count { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .notice { display: none; border: 1px solid #f0d5a8; background: #fff9ed; color: #80520b; padding: 11px 13px; border-radius: 11px; font-size: 13px; line-height: 1.45; margin-bottom: 14px; }
+    .notice.show { display: block; }
+    .grid { padding-bottom: 42px; }
+    .card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: transform .16s ease, box-shadow .16s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 9px 25px rgba(25, 35, 50, .07); }
+    .image-area { height: 178px; padding: 18px; background: #fff; display: grid; place-items: center; border-bottom: 1px solid #f0f1f3; }
+    .product-image { max-width: 100%; max-height: 142px; object-fit: contain; }
+    .image-placeholder { width: 58px; height: 58px; border-radius: 17px; background: var(--surface-2); color: #9aa1ab; display: grid; place-items: center; }
+    .image-placeholder svg { width: 27px; height: 27px; }
+    .card-body { display: flex; flex-direction: column; flex: 1; padding: 14px; }
+    .store-line { display: flex; align-items: center; gap: 7px; min-width: 0; margin-bottom: 10px; }
+    .store-icon { width: 21px; height: 21px; object-fit: contain; border-radius: 5px; flex: 0 0 auto; }
+    .store-fallback { width: 21px; height: 21px; border-radius: 5px; display: grid; place-items: center; background: #edf0f3; color: #626b77; font-size: 10px; font-weight: 800; flex: 0 0 auto; }
+    .store-name { font-size: 12px; font-weight: 700; color: #555d68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .relevance { margin-left: auto; color: #828a95; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+    .product-title { font-size: 14px; font-weight: 650; line-height: 1.42; margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 59px; }
+    .description { color: var(--muted); font-size: 11px; line-height: 1.45; margin: 0 0 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-bottom { margin-top: auto; }
+    .price-row { display: flex; align-items: baseline; gap: 7px; min-height: 29px; margin-bottom: 10px; }
+    .price { font-size: 21px; font-weight: 780; letter-spacing: -.7px; }
+    .no-price { color: #8a919b; font-size: 12px; font-weight: 550; }
+    .price-source { color: #9aa1ab; font-size: 10px; }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .availability { font-size: 10px; font-weight: 650; border-radius: 6px; padding: 4px 7px; background: #f0f2f4; color: #69717c; }
+    .availability.in_stock { color: var(--good); background: #eaf6ef; }
+    .availability.out_of_stock { color: #a33a32; background: #fff0ef; }
+    .condition { color: #858d98; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .product-link { display: flex; justify-content: center; align-items: center; gap: 7px; width: 100%; min-height: 39px; background: #f0f2f5; border-radius: 9px; color: #222831; text-decoration: none; font-size: 12px; font-weight: 700; }
+    .product-link:hover { background: #e6e9ee; }
+    .product-link svg { width: 14px; height: 14px; }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 65px 20px; background: var(--surface); border: 1px dashed #d9dde3; border-radius: var(--radius); }
+    .empty-icon { margin: 0 auto 14px; width: 48px; height: 48px; border-radius: 15px; background: #eef0f3; display: grid; place-items: center; color: #7c8490; }
+    .empty h2 { font-size: 17px; margin: 0 0 6px; }
+    .empty p { margin: 0; color: var(--muted); font-size: 13px; }
+    .skeleton { min-height: 340px; background: linear-gradient(100deg, #fff 30%, #f1f3f6 50%, #fff 70%); background-size: 200% 100%; animation: shimmer 1.25s infinite; border: 1px solid var(--line); border-radius: var(--radius); }
+    @keyframes shimmer { to { background-position-x: -200%; } }
+    footer { padding: 0 0 28px; color: #969da7; font-size: 11px; text-align: center; }
+    @media (max-width: 720px) {
+      .shell { width: min(100% - 26px, 560px); }
+      header { padding-top: 19px; }
+      .intro { margin-top: 26px; }
+      .image-area { height: 145px; padding: 12px; }
+      .product-image { max-height: 116px; }
+      .card-body { padding: 11px; }
+      .product-title { font-size: 13px; min-height: 55px; }
+      .price { font-size: 19px; }
+      .relevance { display: none; }
+    }
+    @media (max-width: 430px) {
+      .shell { width: calc(100% - 20px); }
+      .brand { font-size: 19px; }
+      .search-panel { padding: 10px; }
+      .search-row { gap: 7px; }
+      .primary-btn { min-width: 83px; padding: 0 13px; }
+      #query { padding-left: 39px; }
+      .filters { gap: 8px; }
+      .filter-label { width: 100%; }
+      select { max-width: 100%; }
+      .price-input { width: 75px; }
+      .image-area { height: 125px; }
+      .product-image { max-height: 100px; }
+      .store-name { font-size: 11px; }
+      .product-title { font-size: 12px; min-height: 51px; }
+      .description { font-size: 10px; }
+      .price { font-size: 17px; }
+      .product-link { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell">
+    <div class="topline">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/>
+            <path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/>
+            <path d="M9 11h8M13 8v6"/>
+          </svg>
+        </span>
+        MonoCart
+      </div>
+      <span class="eyebrow">Product search</span>
+    </div>
+    <div class="intro">
+      <h1>Find the right price.</h1>
+      <p class="subtitle">Search products across multiple retailers in one place.</p>
+    </div>
+    <section class="search-panel" aria-label="Product search">
+      <form id="search-form">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input class="form-control" id="query" type="search" placeholder="Search a product..." autocomplete="off" required>
+          </div>
+          <button class="primary-btn btn btn-dark" id="search-button" type="submit">Search</button>
+        </div>
+        <div class="filters">
+          <span class="filter-label">Filters</span>
+          <div class="price-range">
+            <input class="price-input form-control" id="min-price" type="number" min="0" step="0.01" placeholder="Min $" aria-label="Minimum price">
+            <span class="dash">to</span>
+            <input class="price-input form-control" id="max-price" type="number" min="0" step="0.01" placeholder="Max $" aria-label="Maximum price">
+          </div>
+          <label class="check-wrap"><input id="in-stock" type="checkbox"> In stock only</label>
+          <select class="form-select" id="sort" aria-label="Sort results">
+            <option value="relevance">Relevance</option>
+            <option value="price_asc">Price: low to high</option>
+            <option value="price_desc">Price: high to low</option>
+          </select>
+          <select class="form-select" id="max-results" aria-label="Maximum results">
+            <option value="15">15 results</option>
+            <option value="10">10 results</option>
+            <option value="25">25 results</option>
+          </select>
+        </div>
+      </form>
+    </section>
+  </header>
+
+  <main class="shell">
+    <div class="statusbar">
+      <span id="status" role="status">Search for a product to get started.</span>
+      <span id="count"></span>
+    </div>
+    <div id="notice" class="notice" role="alert"></div>
+    <section id="results" class="grid row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3" aria-live="polite">
+      <div class="empty col-12">
+        <div class="empty-icon">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </div>
+        <h2>Ready when you are</h2>
+        <p>Enter a product name above to compare listings.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="shell">Prices and availability are supplied by retailer search results and may change.</footer>
+
+  <script>
+    // Replace this with your deployed Cloudflare Worker URL.
+    const API_URL = "https://YOUR-WORKER.workers.dev/";
+
+    const form = document.getElementById("search-form");
+    const queryInput = document.getElementById("query");
+    const resultsEl = document.getElementById("results");
+    const statusEl = document.getElementById("status");
+    const countEl = document.getElementById("count");
+    const noticeEl = document.getElementById("notice");
+    const searchButton = document.getElementById("search-button");
+
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    function getStoreIcon(product) {
+      // Use the actual retailer domain when possible, so the icon matches the shop.
+      try {
+        const host = new URL(product.url).hostname.replace(/^www\./, "");
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+      } catch {
+        return "";
+      }
+    }
+
+    function storeInitial(product) {
+      const name = String(product.marketplace || "Shop").trim();
+      return escapeHtml(name.slice(0, 1).toUpperCase());
+    }
+
+    function formatPrice(price, currency = "USD") {
+      if (price === null || price === undefined || price === "" || !Number.isFinite(Number(price))) return null;
+      try {
+        return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(Number(price));
+      } catch {
+        return `$${Number(price).toFixed(2)}`;
+      }
+    }
+
+    function availabilityLabel(value) {
+      const labels = {
+        in_stock: "In stock",
+        out_of_stock: "Out of stock",
+        limited: "Limited stock",
+        unknown: "Availability unknown"
+      };
+      return labels[value] || (value ? String(value).replaceAll("_", " ") : "Availability unknown");
+    }
+
+    function productCard(product) {
+      const title = escapeHtml(product.title || "Untitled product");
+      const marketplace = escapeHtml(product.marketplace || "Retailer");
+      const description = escapeHtml(product.description || "");
+      const price = formatPrice(product.price, product.currency || "USD");
+      const availability = String(product.availability || "unknown").toLowerCase();
+      const condition = product.condition ? escapeHtml(product.condition) : "";
+      const relevance = product.relevance ? escapeHtml(product.relevance) : "";
+      const priceSource = product.priceSource ? escapeHtml(product.priceSource) : "";
+      const url = (() => {
+        try {
+          const parsed = new URL(product.url);
+          return ["http:", "https:"].includes(parsed.protocol) ? escapeHtml(parsed.href) : "";
+        } catch { return ""; }
+      })();
+      const image = (() => {
+        try {
+          const parsed = new URL(product.image);
+          return ["http:", "https:"].includes(parsed.protocol) ? escapeHtml(parsed.href) : "";
+        } catch { return ""; }
+      })();
+      const storeIcon = getStoreIcon(product);
+      const safeIcon = escapeHtml(storeIcon);
+
+      return `
+        <div class="col"><article class="card h-100">
+          <div class="image-area">
+            ${image
+              ? `<img class="product-image" src="${image}" alt="" loading="lazy" onerror="this.remove()">`
+              : `<div class="image-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></div>`}
+          </div>
+          <div class="card-body">
+            <div class="store-line">
+              ${safeIcon ? `<img class="store-icon" src="${safeIcon}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;store-fallback&quot;>${storeInitial(product)}</span>'">` : `<span class="store-fallback">${storeInitial(product)}</span>`}
+              <span class="store-name">${marketplace}</span>
+              ${relevance ? `<span class="relevance">${relevance}</span>` : ""}
+            </div>
+            <h2 class="product-title">${title}</h2>
+            ${description ? `<p class="description">${description}</p>` : ""}
+            <div class="card-bottom">
+              <div class="price-row">
+                ${price ? `<span class="price">${escapeHtml(price)}</span>${priceSource ? `<span class="price-source">via ${priceSource}</span>` : ""}` : `<span class="no-price">Price unavailable</span>`}
+              </div>
+              <div class="meta-row">
+                <span class="availability ${escapeHtml(availability)}">${escapeHtml(availabilityLabel(availability))}</span>
+                ${condition ? `<span class="condition">${condition}</span>` : ""}
+              </div>
+              ${url ? `<a class="product-link" href="${url}" target="_blank" rel="noopener noreferrer">View at ${marketplace}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M10 14 21 3"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg></a>` : `<span class="product-link">No product link available</span>`}
+            </div>
+          </div>
+        </article></div>`;
+    }
+
+    function showEmpty(title, message) {
+      resultsEl.innerHTML = `
+        <div class="empty col-12">
+          <div class="empty-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
+          <h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p>
+        </div>`;
+    }
+
+    function showSkeletons() {
+      resultsEl.innerHTML = Array.from({ length: 8 }, () => '<div class="col"><div class="skeleton"></div></div>').join("");
+    }
+
+    function buildApiUrl() {
+      const url = new URL(API_URL);
+      url.searchParams.set("q", queryInput.value.trim());
+      url.searchParams.set("max", document.getElementById("max-results").value);
+      url.searchParams.set("sort", document.getElementById("sort").value);
+      const min = document.getElementById("min-price").value;
+      const max = document.getElementById("max-price").value;
+      if (min !== "" || max !== "") {
+        url.searchParams.set("price", `${min === "" ? "0" : min},${max === "" ? "" : max}`);
+      }
+      url.searchParams.set("inStock", String(document.getElementById("in-stock").checked));
+      return url;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const query = queryInput.value.trim();
+      if (!query) return;
+      if (API_URL.includes("YOUR-WORKER")) {
+        noticeEl.textContent = "Set API_URL in script.js to your deployed Cloudflare Worker URL before searching.";
+        noticeEl.classList.add("show");
+        return;
+      }
+
+      noticeEl.classList.remove("show");
+      countEl.textContent = "";
+      statusEl.textContent = `Searching for “${query}”…`;
+      searchButton.disabled = true;
+      searchButton.textContent = "Searching";
+      showSkeletons();
+
+      try {
+        const response = await fetch(buildApiUrl(), { method: "GET" });
+        if (!response.ok) throw new Error(`Worker returned HTTP ${response.status}`);
+        const data = await response.json();
+        if (!data || data.ok === false) throw new Error(data?.error || "The search service returned an error.");
+
+        const products = Array.isArray(data.results) ? data.results : [];
+        resultsEl.innerHTML = products.length
+          ? products.map(productCard).join("")
+          : "";
+        if (!products.length) showEmpty("No products found", "Try a broader search or remove some filters.");
+
+        const priced = products.filter(item => formatPrice(item.price, item.currency || "USD")).length;
+        statusEl.textContent = `Results for “${query}”`;
+        countEl.textContent = `${products.length} listings · ${priced} with prices`;
+
+        if (Array.isArray(data.warnings) && data.warnings.length) {
+          noticeEl.textContent = data.warnings.join(" ");
+          noticeEl.classList.add("show");
+        }
+      } catch (error) {
+        showEmpty("Search failed", error.message || "Something went wrong.");
+        statusEl.textContent = "Could not complete the search.";
+        noticeEl.textContent = "Check that the Worker URL is correct and that your Worker allows requests from this GitHub Pages site (CORS).";
+        noticeEl.classList.add("show");
+      } finally {
+        searchButton.disabled = false;
+        searchButton.textContent = "Search";
+      }
+    });
+  </script>
+</body>
+</html>
