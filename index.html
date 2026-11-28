@@ -197,7 +197,7 @@
   <footer class="shell">Prices and availability are supplied by retailer search results and may change.</footer>
 
   <script>
-    // Replace this with your deployed Cloudflare Worker URL.
+    // Cloudflare Worker API endpoint.
     const API_URL = "https://shop-aggregator.hwsonic3478.workers.dev/";
 
     const form = document.getElementById("search-form");
@@ -311,17 +311,61 @@
       resultsEl.innerHTML = Array.from({ length: 8 }, () => '<div class="col"><div class="skeleton"></div></div>').join("");
     }
 
+    // The frontend deliberately uses the same query parameter names as the Worker:
+    // q, max, price, inStock, and sort.
+    function readFrontendUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const query = params.get("q") || "";
+      queryInput.value = query;
+
+      const maxResults = params.get("max");
+      if (["10", "15", "25"].includes(maxResults)) {
+        document.getElementById("max-results").value = maxResults;
+      }
+
+      const sort = params.get("sort");
+      if (["relevance", "price_asc", "price_desc"].includes(sort)) {
+        document.getElementById("sort").value = sort;
+      }
+
+      const price = params.get("price");
+      if (price !== null) {
+        const comma = price.indexOf(",");
+        if (comma !== -1) {
+          document.getElementById("min-price").value = price.slice(0, comma);
+          document.getElementById("max-price").value = price.slice(comma + 1);
+        }
+      }
+
+      document.getElementById("in-stock").checked = params.get("inStock") === "true";
+      return query;
+    }
+
+    function updateFrontendUrl() {
+      const url = new URL(window.location.href);
+      const query = queryInput.value.trim();
+      const min = document.getElementById("min-price").value.trim();
+      const max = document.getElementById("max-price").value.trim();
+      const price = min !== "" || max !== "" ? `${min},${max}` : "";
+
+      // Remove only this app's search parameters; preserve unrelated URL parameters.
+      ["q", "max", "price", "inStock", "sort"].forEach(key => url.searchParams.delete(key));
+      if (query) url.searchParams.set("q", query);
+      url.searchParams.set("max", document.getElementById("max-results").value);
+      if (price) url.searchParams.set("price", price);
+      url.searchParams.set("inStock", String(document.getElementById("in-stock").checked));
+      url.searchParams.set("sort", document.getElementById("sort").value);
+
+      window.history.replaceState({}, "", url);
+    }
+
     function buildApiUrl() {
       const url = new URL(API_URL);
-      url.searchParams.set("q", queryInput.value.trim());
-      url.searchParams.set("max", document.getElementById("max-results").value);
-      url.searchParams.set("sort", document.getElementById("sort").value);
-      const min = document.getElementById("min-price").value;
-      const max = document.getElementById("max-price").value;
-      if (min !== "" || max !== "") {
-        url.searchParams.set("price", `${min === "" ? "0" : min},${max === "" ? "" : max}`);
-      }
-      url.searchParams.set("inStock", String(document.getElementById("in-stock").checked));
+      const pageParams = new URLSearchParams(window.location.search);
+      ["q", "max", "price", "inStock", "sort"].forEach(key => {
+        const value = pageParams.get(key);
+        if (value !== null && value !== "") url.searchParams.set(key, value);
+      });
       return url;
     }
 
@@ -329,12 +373,7 @@
       event.preventDefault();
       const query = queryInput.value.trim();
       if (!query) return;
-      if (API_URL.includes("YOUR-WORKER")) {
-        noticeEl.textContent = "Set API_URL in script.js to your deployed Cloudflare Worker URL before searching.";
-        noticeEl.classList.add("show");
-        return;
-      }
-
+      updateFrontendUrl();
       noticeEl.classList.remove("show");
       countEl.textContent = "";
       statusEl.textContent = `Searching for “${query}”…`;
@@ -372,6 +411,13 @@
         searchButton.textContent = "Search";
       }
     });
+
+    // Deep links such as /?q=RTX+4060&max=15&price=150,300&inStock=true&sort=price_asc
+    // populate the controls and automatically run the search on page load.
+    const initialQuery = readFrontendUrl();
+    if (initialQuery.trim()) {
+      form.requestSubmit();
+    }
   </script>
 </body>
 </html>
