@@ -707,7 +707,7 @@
       <div class="empty col-12">
         <div class="empty-icon">
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/>
             <path d="m20 20-4-4"/>
           </svg>
@@ -823,7 +823,6 @@
       } catch (error) {
         console.error("Could not copy JSON:", error);
 
-        // Fallback for browsers where Clipboard API is unavailable.
         const textarea = document.createElement("textarea");
         textarea.value = rawResponseText;
         textarea.style.position = "fixed";
@@ -1038,7 +1037,6 @@
       ).join("");
     }
 
-    // Populate search controls from URL parameters.
     function readFrontendUrl() {
       const params = new URLSearchParams(window.location.search);
       const query = params.get("q") || "";
@@ -1072,7 +1070,6 @@
       return query;
     }
 
-    // Keep the current search state in the browser URL.
     function updateFrontendUrl() {
       const url = new URL(window.location.href);
 
@@ -1110,7 +1107,6 @@
       window.history.replaceState({}, "", url);
     }
 
-    // Build the API request directly from the current form controls.
     function buildApiUrl() {
       const url = new URL(API_URL);
 
@@ -1156,7 +1152,6 @@
       noticeEl.textContent = "";
       countEl.textContent = "";
 
-      // Clear the previous response while the new search is running.
       rawResponseText = "";
       rawJsonContent.textContent = "";
       rawJsonInfo.textContent = "Waiting for Worker response...";
@@ -1179,13 +1174,10 @@
           }
         });
 
-        // Read the response body exactly once, before parsing it.
         const responseText = await response.text();
 
-        // Ignore responses from searches that have since been superseded.
         if (requestId !== searchRequestId) return;
 
-        // Preserve the exact response body, including HTTP error responses.
         rawResponseText = responseText;
         rawJsonContent.textContent = responseText || "(Empty response body)";
 
@@ -1224,8 +1216,6 @@
             )
           : [];
 
-        // Render each product independently. One malformed product
-        // should not prevent other products from appearing.
         const cards = [];
 
         for (const product of products) {
@@ -1261,17 +1251,6 @@
           noticeEl.classList.add("show");
         }
 
-        // Diagnostics for identifying whether the Worker or frontend
-        // is responsible for missing results.
-        console.info("MonoCart search diagnostics:", {
-          query,
-          apiUrl: apiUrl.href,
-          apiResults: products.length,
-          renderedCards: cards.length,
-          pricedProducts: priced,
-          warnings: data.warnings || []
-        });
-
       } catch (error) {
         if (requestId !== searchRequestId) return;
 
@@ -1297,7 +1276,6 @@
       }
     });
 
-    // Automatically run searches from shared/deep-linked URLs.
     const initialQuery = readFrontendUrl();
 
     if (initialQuery.trim()) {
